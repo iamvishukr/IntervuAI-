@@ -15,6 +15,11 @@ type UploadState =
   | { kind: "error"; message: string };
 
 const ACCEPT = ".pdf,.docx,.txt,.md";
+const BOX = "flex h-[232px] flex-col items-center justify-center rounded-2xl px-6 text-center";
+
+function countWords(text: string) {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
 
 export default function ResumeUpload({ value, onChange }: Props) {
   const [state, setState] = useState<UploadState>({ kind: "idle" });
@@ -37,23 +42,10 @@ export default function ResumeUpload({ value, onChange }: Props) {
         setState({ kind: "done", filename: data.filename, words: data.words });
       } catch (e) {
         onChange("");
-        setState({
-          kind: "error",
-          message: e instanceof Error ? e.message : "Couldn't read that file.",
-        });
+        setState({ kind: "error", message: e instanceof Error ? e.message : "Couldn't read that file." });
       }
     },
     [onChange]
-  );
-
-  const onDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragOver(false);
-      const file = e.dataTransfer.files?.[0];
-      if (file) handleFile(file);
-    },
-    [handleFile]
   );
 
   function clear() {
@@ -70,22 +62,22 @@ export default function ResumeUpload({ value, onChange }: Props) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Paste your resume text here…"
-          rows={12}
-          className="field resize-y"
+          className="field h-[232px] resize-none"
+          autoFocus
         />
-        <button
-          type="button"
-          onClick={() => {
-            setPasteMode(false);
-            if (state.kind !== "done") onChange("");
-          }}
-          className="focus-ring mt-2 rounded font-mono text-[11px] uppercase tracking-widest text-sage underline-offset-4 hover:text-amber hover:underline"
-        >
-          ← Upload a file instead
-        </button>
+        <div className="mt-2 flex items-center justify-between text-xs text-muted">
+          <button type="button" onClick={() => setPasteMode(false)} className="focus-ring rounded font-medium hover:text-ink">
+            ← Upload a file instead
+          </button>
+          <span className="font-mono">{countWords(value).toLocaleString()} words</span>
+        </div>
       </div>
     );
   }
+
+  // Resume text present without an uploaded file (e.g. the sample, or pasted earlier).
+  const fromText = state.kind !== "done" && state.kind !== "uploading" && value.trim().length > 0;
+  const card = state.kind === "done" || fromText;
 
   return (
     <div>
@@ -102,67 +94,74 @@ export default function ResumeUpload({ value, onChange }: Props) {
       />
 
       <AnimatePresence mode="wait" initial={false}>
-        {state.kind === "done" ? (
+        {card ? (
           <motion.div
             key="done"
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 260, damping: 22 }}
-            className="cue-card p-5"
+            transition={{ type: "spring", stiffness: 260, damping: 24 }}
+            className={`${BOX} glass !items-stretch !justify-between !text-left`}
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
+              <div className="flex min-w-0 items-start gap-3">
                 <motion.span
-                  initial={{ scale: 0, rotate: -30 }}
+                  initial={{ scale: 0, rotate: -40 }}
                   animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 15, delay: 0.1 }}
-                  className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-moss text-ivory"
+                  transition={{ type: "spring", stiffness: 320, damping: 14, delay: 0.1 }}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-good/15 text-good"
                   aria-hidden="true"
                 >
-                  ✓
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                    <path d="M5 12l5 5L20 7" />
+                  </svg>
                 </motion.span>
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-ink">{state.filename}</p>
-                  <p className="mt-0.5 font-mono text-[11px] uppercase tracking-wider text-moss">
-                    Resume read · {state.words.toLocaleString()} words
+                  <p className="truncate font-medium">{state.kind === "done" ? state.filename : "Resume text"}</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Read successfully · {(state.kind === "done" ? state.words : countWords(value)).toLocaleString()} words
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={clear}
-                aria-label="Remove resume"
-                className="focus-ring shrink-0 rounded-full px-2 py-0.5 font-mono text-sm text-moss transition-colors hover:bg-parchment hover:text-coral"
-              >
+              <button type="button" onClick={clear} aria-label="Remove resume" className="icon-btn !h-8 !w-8 hover:!text-bad">
                 ✕
               </button>
             </div>
+
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <AnimatePresence initial={false} mode="wait">
+                {showText ? (
+                  <motion.textarea
+                    key="text"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                    className="field nice-scroll mt-3 h-full resize-none !p-3 text-xs"
+                    aria-label="Extracted resume text"
+                  />
+                ) : (
+                  <motion.p
+                    key="preview"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="mt-3 line-clamp-4 text-xs leading-relaxed text-muted"
+                  >
+                    {value}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
+
             <button
               type="button"
               onClick={() => setShowText((s) => !s)}
-              className="focus-ring mt-3 rounded font-mono text-[11px] uppercase tracking-widest text-moss underline-offset-4 hover:underline"
+              className="focus-ring mt-3 self-start rounded text-xs font-medium text-violet-soft hover:underline"
             >
-              {showText ? "Hide extracted text" : "Review extracted text"}
+              {showText ? "Done reviewing" : "Review or edit the text"}
             </button>
-            <AnimatePresence>
-              {showText && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="overflow-hidden"
-                >
-                  <textarea
-                    value={value}
-                    onChange={(e) => onChange(e.target.value)}
-                    rows={8}
-                    className="focus-ring mt-3 w-full resize-y rounded-lg border border-parchment bg-white/60 p-3 text-xs leading-relaxed text-ink"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
           </motion.div>
         ) : state.kind === "uploading" ? (
           <motion.div
@@ -170,29 +169,18 @@ export default function ResumeUpload({ value, onChange }: Props) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="flex h-[210px] flex-col items-center justify-center rounded-xl border border-dashed border-amber/60 bg-pine/50 px-6 text-center"
+            className={`${BOX} border border-dashed border-violet/50 bg-violet/5`}
             aria-live="polite"
           >
-            <div className="flex gap-1.5" aria-hidden="true">
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="h-2.5 w-2.5 animate-dotBounce rounded-full bg-amber"
-                  style={{ animationDelay: `${i * 0.15}s` }}
-                />
-              ))}
+            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-line/10">
+              <div className="h-full w-full animate-shimmer bg-[linear-gradient(90deg,transparent,#8B5CF6,#22D3EE,transparent)] bg-[length:200%_100%]" />
             </div>
-            <p className="mt-4 text-sm text-sage">
-              Reading <span className="text-ivory">{state.filename}</span>…
+            <p className="mt-4 text-sm text-muted">
+              Reading <span className="font-medium text-ink">{state.filename}</span>…
             </p>
           </motion.div>
         ) : (
-          <motion.div
-            key="idle"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
+          <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.label
               htmlFor="resume-file"
               onDragOver={(e) => {
@@ -200,45 +188,36 @@ export default function ResumeUpload({ value, onChange }: Props) {
                 setDragOver(true);
               }}
               onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-              animate={{
-                scale: dragOver ? 1.02 : 1,
-                borderColor: dragOver ? "#F2B33D" : "rgba(31,64,51,1)",
-                backgroundColor: dragOver ? "rgba(242,179,61,0.08)" : "rgba(22,48,38,0.5)",
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                const file = e.dataTransfer.files?.[0];
+                if (file) handleFile(file);
               }}
+              animate={{ scale: dragOver ? 1.02 : 1 }}
               transition={{ duration: 0.18 }}
-              className="flex h-[210px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 text-center"
+              className={`${BOX} group cursor-pointer border-2 border-dashed transition-colors duration-200 ${
+                dragOver ? "border-violet bg-violet/10" : "hairline bg-canvas/40 hover:border-violet/50 hover:bg-violet/5"
+              }`}
             >
-              <motion.div
-                animate={{ y: dragOver ? -4 : 0 }}
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-moss/80 text-xl"
+              <motion.span
+                animate={{ y: dragOver ? -6 : 0 }}
+                className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet/25 to-cyan/20 text-violet-soft ring-1 ring-violet/30 transition-transform duration-300 group-hover:-translate-y-1"
                 aria-hidden="true"
               >
-                📄
-              </motion.div>
-              <p className="mt-4 text-sm font-medium text-ivory">
-                {dragOver ? "Drop it here" : "Drop your resume here, or click to browse"}
-              </p>
-              <p className="mt-1.5 font-mono text-[11px] uppercase tracking-widest text-sage/70">
-                PDF · Word (.docx) · TXT
-              </p>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
+                </svg>
+              </motion.span>
+              <p className="mt-4 text-sm font-medium">{dragOver ? "Drop it here" : "Drop your resume, or click to browse"}</p>
+              <p className="mt-1.5 text-xs text-muted">PDF · Word (.docx) · TXT — up to 8 MB</p>
             </motion.label>
-
-            <div className="mt-2 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setPasteMode(true)}
-                className="focus-ring rounded font-mono text-[11px] uppercase tracking-widest text-sage underline-offset-4 hover:text-amber hover:underline"
-              >
+            <div className="mt-2 flex items-start justify-between gap-3">
+              <button type="button" onClick={() => setPasteMode(true)} className="focus-ring shrink-0 rounded text-xs font-medium text-muted hover:text-ink">
                 Paste text instead
               </button>
               {state.kind === "error" && (
-                <motion.p
-                  initial={{ opacity: 0, x: 6 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  role="alert"
-                  className="max-w-[70%] text-right text-xs text-coral"
-                >
+                <motion.p initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} role="alert" className="text-right text-xs text-bad">
                   {state.message}
                 </motion.p>
               )}

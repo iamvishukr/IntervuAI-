@@ -1,94 +1,83 @@
-# IntervuAI — Walk in ready.
+# IntervuAI — Rehearse the interview before it's real.
 
-An AI-powered interview preparation platform. Paste a job description and upload your resume (PDF, Word, or text — drag & drop), take a realistic mock interview with an AI interviewer whose responses stream in live, then get an honest, scored performance report.
+An AI mock-interview platform. Upload your resume and paste a job description, choose how many questions, how tough and what to focus on, then take a live interview with "Alex" — an AI interviewer who streams replies, asks follow-ups when you're vague, and can listen to spoken answers. Finish with an honest scorecard that includes a stronger sample answer for every question.
 
-Built with **Next.js 14 (App Router) · TypeScript · Tailwind CSS · Gemini API (streaming) — free tier, no credit card**.
+Built with **Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Motion · Gemini API** — free tier, no credit card.
 
 ## Features
 
-- **Resume upload with drag & drop** — drop a PDF, .docx, or .txt and the text is extracted server-side (with a paste fallback and an editable preview of what was read).
-- **Reliable structured output** — question generation and feedback use Gemini's JSON mode (`responseMimeType` + `responseSchema`) with thinking disabled and automatic retry, eliminating malformed-JSON failures.
-- **Polished motion design** — orchestrated stage transitions (Framer Motion), a live-typing hero cue card, streaming cursor and typing indicator in the interview, and an animated count-up score ring on the report.
-- **Tailored question generation** — the AI reads both the job description and your resume, then builds 6 questions targeting your actual experience, including a probe on any gap it spots between the two.
-- **100% free to run** — powered by the Gemini API free tier (no credit card, no subscription).
-- **Realistic streaming mock interview** — a conversational interviewer ("Alex") asks one question at a time, reacts to your answers, and follows up when you're vague. Responses stream token-by-token via the Gemini streaming API.
-- **Honest scorecard** — end the session for a 0–100 score across Communication, Technical depth, STAR structure, and Role fit, plus specific strengths and actionable improvements.
-- **Zero database, zero auth** — stateless by design. Nothing you paste is stored anywhere.
+- **Tailored questions** — 4, 6 or 8 questions built from your resume and the job post, including a probe on the gap between them. Choose difficulty (friendly / realistic / tough) and focus (mixed / technical / behavioral).
+- **Live streaming interviewer** — one question at a time, at most one follow-up per question, streamed token by token. Stop a reply mid-stream or retry a failed turn.
+- **Reliable progress tracking** — every interviewer turn starts with a `[Q#]` / `[END]` marker (hidden in the UI), so the question rail and progress bar stay correct even with follow-ups.
+- **Voice mode** — answer by speaking (Web Speech API) and have Alex read questions aloud. Works in Chrome and Edge; falls back to typing elsewhere.
+- **Honest scorecard** — 0–100 score with a readiness label, four skill ratings, strengths and fixes, plus a per-question review with a "stronger answer" written from your own background. Download it as Markdown.
+- **Resilient AI layer** — tries `gemini-3.5-flash`, then `gemini-2.5-flash`, then `gemini-3.1-flash-lite`; retries transient errors, moves to another model on quota or retirement errors, and shows readable error messages instead of raw API output.
+- **Light & dark themes**, an animated landing page, and reduced-motion support.
+- **Zero database, zero auth** — nothing you paste is stored.
 
 ## Getting started
 
-### 1. Install
-
 ```bash
 npm install
+cp .env.example .env.local   # then add GEMINI_API_KEY
+npm run dev
 ```
 
-### 2. Add your FREE API key
-
-Get a free Gemini API key (no credit card required):
-
-1. Go to https://aistudio.google.com/apikey
-2. Sign in with any Google account
-3. Click **Create API key** and copy it
-
-Then:
-
-```bash
-cp .env.example .env.local
-```
-
-Edit `.env.local`:
+Get a free key at https://aistudio.google.com/apikey and put it in `.env.local`:
 
 ```
 GEMINI_API_KEY=AIza...
 ```
 
-### 3. Run
+### Working on the UI without a key
 
 ```bash
-npm run dev
+MOCK_AI=1 npm run dev
 ```
 
-Open http://localhost:3000.
+Mock mode runs the full flow (questions, streamed interview, scorecard) with built-in sample data — no key, no quota.
 
 ## Deploy to Vercel
 
-1. Push this repo to GitHub.
-2. Import the repo at https://vercel.com/new — Vercel auto-detects Next.js; no config needed.
-3. In the project's **Settings → Environment Variables**, add `GEMINI_API_KEY`.
-4. Deploy. Done.
-
-> Note: interview responses stream, so they work well within serverless limits. `maxDuration` is set to 60s on all API routes.
+1. Import the repo at https://vercel.com/new.
+2. Add `GEMINI_API_KEY` under **Settings → Environment Variables**.
+3. Deploy. All API routes set `maxDuration = 60`.
 
 ## Architecture
 
 ```
 app/
 ├── page.tsx                     # Landing page
-├── prep/page.tsx                # Interview flow (setup → live chat → scorecard)
+├── prep/page.tsx                # Flow controller: setup → generating → interview → scorecard
 └── api/
-    ├── parse-resume/            # POST — PDF/DOCX/TXT upload → extracted text
-    ├── generate-questions/      # POST — JD + resume → 6 tailored questions (JSON)
-    ├── interview/               # POST — chat history → streamed interviewer reply
-    └── feedback/                # POST — transcript → scored feedback (JSON)
+    ├── parse-resume/            # PDF/DOCX/TXT upload → text
+    ├── generate-questions/      # JD + resume + settings → tailored questions (JSON schema)
+    ├── interview/               # history → streamed interviewer turn ([Q#] markers)
+    └── feedback/                # transcript → scorecard + per-question reviews (JSON schema)
+components/
+├── prep/                        # SetupStage, GeneratingStage, InterviewStage, ScorecardStage
+└── ui/                          # Orb, Aurora, Segmented, ThemeToggle, Confetti, Logo
 lib/
-├── gemini.ts                    # Client factory, model config, safe JSON parsing
-└── types.ts                     # Shared types
+├── gemini.ts                    # Model fallback, thinking config, retries, friendly errors, streaming
+├── turns.ts                     # [Q#]/[END] marker parsing (client + server)
+├── useSpeech.ts                 # Dictation + read-aloud hooks
+├── mock.ts                      # Offline mock AI (MOCK_AI=1)
+└── types.ts
 ```
 
-**Design decisions worth knowing:**
+**Design decisions worth knowing**
 
-- **Streaming over polling** — `/api/interview` returns a `ReadableStream`; the client renders tokens as they arrive for a real-conversation feel.
-- **Model output as JSON contracts** — question generation and feedback both instruct the model to return JSON only, parsed defensively (`parseModelJson`) against markdown fences and stray text.
-- **Stateless sessions** — all interview state lives in React state on the client; the full message history is sent with each turn. No database, no PII retention.
-- **Model configurable via env** — defaults to `gemini-2.5-flash` (free tier); override with `GEMINI_MODEL`.
+- **Thinking budget is explicit.** Thinking tokens count against `maxOutputTokens`. Interview turns use minimal thinking so replies are never cut off; scoring uses a small budget for better judgement.
+- **Errors surface before streaming starts.** The interview route waits for the first chunk before returning, so quota or key errors become proper HTTP errors (and can fall back to another model) instead of a half-written reply.
+- **Structured output for anything parsed.** Questions and feedback use `responseSchema`, are validated and clamped server-side, and are retried once if unreadable.
 
 ## Environment variables
 
-| Variable         | Required | Description                                     |
-| ---------------- | -------- | ----------------------------------------------- |
-| `GEMINI_API_KEY` | Yes      | Your free Gemini API key from Google AI Studio  |
-| `GEMINI_MODEL`   | No       | Model override (default: `gemini-2.5-flash`)    |
+| Variable         | Required | Description                                                               |
+| ---------------- | -------- | ------------------------------------------------------------------------- |
+| `GEMINI_API_KEY` | Yes      | Free Gemini API key from Google AI Studio                                 |
+| `GEMINI_MODEL`   | No       | Comma-separated models to try first (defaults are always tried after)     |
+| `MOCK_AI`        | No       | `1` to use the built-in mock AI for local UI work                         |
 
 ## License
 

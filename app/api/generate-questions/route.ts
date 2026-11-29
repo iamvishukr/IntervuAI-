@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Type } from "@google/genai";
-import { getClient, MODEL, parseModelJson, withRetry } from "@/lib/gemini";
-import type { GeneratedQuestion } from "@/lib/types";
+import { generateJson, isMockMode, OutputError, toUserError } from "@/lib/gemini";
+import { mockQuestions } from "@/lib/mock";
+import {
+  DEFAULT_SETTINGS,
+  type GeneratedQuestion,
+  type InterviewSettings,
+} from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -14,68 +19,111 @@ const questionSchema = {
       id: { type: Type.NUMBER },
       category: { type: Type.STRING },
       question: { type: Type.STRING },
+      lookingFor: { type: Type.STRING },
     },
-    required: ["id", "category", "question"],
+    required: ["id", "category", "question", "lookingFor"],
   },
+};
+
+function normalizeSettings(input: Partial<InterviewSettings> | undefined): InterviewSettings {
+  const count = Number(input?.questionCount);
+  return {
+    questionCount: count === 4 || count === 8 ? count : 6,
+    difficulty:
+      input?.difficulty === "friendly" || input?.difficulty === "tough"
+        ? input.difficulty
+        : DEFAULT_SETTINGS.difficulty,
+    focus:
+      input?.focus === "technical" || input?.focus === "behavioral" ? input.focus : DEFAULT_SETTINGS.focus,
+  };
+}
+
+function mixFor(settings: InterviewSettings): string {
+  const n = settings.questionCount;
+  if (settings.focus === "technical") {
+    return `${n - 1} technical questions specific to the role's stack and responsibilities, plus 1 question probing a gap or risk you notice between the resume and the job description.`;
+  }
+  if (settings.focus === "behavioral") {
+    return `${n - 1} behavioral questions that probe the candidate's actual listed experience (ownership, conflict, failure, impact, collaboration), plus 1 question probing a gap or risk you notice between the resume and the job description.`;
+  }
+  const technical = Math.round(n / 3);
+  const behavioral = Math.round(n / 3);
+  const scenario = n - technical - behavioral - 1;
+  return `${technical} technical (specific to the role's stack), ${behavioral} behavioral (probing the candidate's actual listed experience), ${scenario} role/scenario question(s), and 1 question probing a gap or risk you notice between the resume and the job description.`;
+}
+
+const DIFFICULTY_NOTE: Record<InterviewSettings["difficulty"], string> = {
+  friendly: "Keep questions approachable, as in an early screening call.",
+  realistic: "Pitch questions at the level of a real interview loop for this role.",
+  tough: "Make questions demanding, as in a final-round interview at a top company. Prefer questions that require trade-offs, depth and numbers.",
 };
 
 export async function POST(req: NextRequest) {
   try {
-    const { jobDescription, resume } = await req.json();
+    const body = await req.json();
+    const jobDescription: string = body?.jobDescription ?? "";
+    const resume: string = body?.resume ?? "";
+    const settings = normalizeSettings(body?.settings);
 
-    if (!jobDescription?.trim() || !resume?.trim()) {
+    if (!jobDescription.trim() || !resume.trim()) {
       return NextResponse.json(
-        { error: "Both a job description and a resume are required." },
+        { error: "Add both a job description and your resume to start." },
         { status: 400 }
       );
     }
 
-    const client = getClient();
+    if (isMockMode()) {
+      return NextResponse.json({ questions: mockQuestions(settings) });
+    }
 
-    const questions = await withRetry(async () => {
-      const result = await client.models.generateContent({
-        model: MODEL,
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                text: `Based on this job description and candidate resume, generate exactly 6 interview questions tailored to this specific role and candidate. Mix categories: 2 technical (specific to the role's stack), 2 behavioral (probing the candidate's actual listed experience), 1 role/scenario question, and 1 question about a gap or risk area you notice when comparing the resume to the job description.
+    const n = settings.questionCount;
+    const questions = await generateJson<GeneratedQuestion[]>({
+      system:
+        "You are an expert technical recruiter and interview coach. You write sharp, specific interview questions that reference the candidate's real experience. Respond only with the requested JSON.",
+      prompt: `Generate exactly ${n} interview questions for this candidate and role.
 
-Return a JSON array of 6 objects with keys: "id" (number 1-6), "category" (short label like "Technical", "Behavioral", "Scenario", "Gap probe"), "question" (string).
+Mix: ${mixFor(settings)}
+Difficulty: ${DIFFICULTY_NOTE[settings.difficulty]}
+
+Rules:
+- Each question must be answerable out loud in 1-3 minutes. One question per item, no multi-part lists.
+- Reference specifics from the resume or job description where it helps (projects, tools, responsibilities).
+- Order them the way a real interviewer would: warm-up first, hardest in the middle, gap probe near the end.
+
+Return a JSON array of ${n} objects:
+- "id": number 1-${n}
+- "category": short label such as "Technical", "Behavioral", "Scenario", "Gap probe"
+- "question": the question text
+- "lookingFor": one sentence on what a strong answer would cover
 
 JOB DESCRIPTION:
 ${jobDescription.slice(0, 8000)}
 
 CANDIDATE RESUME:
 ${resume.slice(0, 8000)}`,
-              },
-            ],
-          },
-        ],
-        config: {
-          systemInstruction:
-            "You are an expert technical recruiter and interview coach. Respond only with the requested JSON.",
-          responseMimeType: "application/json",
-          responseSchema: questionSchema,
-          // Thinking tokens count against maxOutputTokens on 2.5 models and can
-          // truncate the JSON — disable thinking for this structured call.
-          thinkingConfig: { thinkingBudget: 0 },
-          maxOutputTokens: 4000,
-        },
-      });
-
-      const parsed = parseModelJson<GeneratedQuestion[]>(result.text || "");
-      if (!Array.isArray(parsed) || parsed.length === 0) {
-        throw new Error("Model returned no questions.");
-      }
-      return parsed;
+      schema: questionSchema,
+      validate: (value) => {
+        if (!Array.isArray(value) || value.length === 0) {
+          throw new OutputError("Model returned no questions.");
+        }
+        return value
+          .filter((q) => q && typeof q.question === "string" && q.question.trim())
+          .slice(0, n)
+          .map((q, i) => ({
+            id: i + 1,
+            category: String(q.category || "General").slice(0, 24),
+            question: q.question.trim(),
+            lookingFor: String(q.lookingFor || "").trim(),
+          }));
+      },
     });
 
+    if (questions.length === 0) {
+      return NextResponse.json({ error: "The AI didn't return any questions. Please try again." }, { status: 502 });
+    }
     return NextResponse.json({ questions });
-  } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Failed to generate questions.";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch (err) {
+    const e = toUserError(err);
+    return NextResponse.json({ error: e.message }, { status: e.status });
   }
 }
