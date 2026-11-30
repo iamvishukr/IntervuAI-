@@ -33,7 +33,8 @@ export function getClient(): GoogleGenAI {
       500
     );
   }
-  if (!cachedClient) cachedClient = new GoogleGenAI({ apiKey });
+  // v1beta is required: the v1 API rejects system instructions, JSON schemas and thinking config.
+  if (!cachedClient) cachedClient = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
   return cachedClient;
 }
 
