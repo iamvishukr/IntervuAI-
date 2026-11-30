@@ -91,6 +91,12 @@ function isModelUnavailable(err: unknown): boolean {
   );
 }
 
+function isTimeout(err: unknown): boolean {
+  const name = err instanceof Error ? err.name : "";
+  const text = messageOf(err).toLowerCase();
+  return name === "AbortError" || name === "TimeoutError" || text.includes("aborted") || text.includes("timeout");
+}
+
 function isRateLimited(err: unknown): boolean {
   const text = messageOf(err).toLowerCase();
   return statusOf(err) === 429 || text.includes("resource_exhausted") || text.includes("quota");
@@ -123,6 +129,9 @@ export function toUserError(err: unknown): AppError {
       "The Gemini API key was rejected. Check that GEMINI_API_KEY is set correctly and the key is active in Google AI Studio.",
       500
     );
+  }
+  if (isTimeout(err)) {
+    return new AppError("Gemini took too long to answer. Please try again.", 504);
   }
   if (isRateLimited(err)) {
     return new AppError(
@@ -157,15 +166,27 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * - Unreadable output (our own validation errors) → one retry on the same model.
  * - Anything else (bad key, bad request) → stop and report.
  */
-export async function withModelFallback<T>(fn: (model: string) => Promise<T>): Promise<T> {
+/** Stay under Vercel's 60s function limit, leaving time to respond. */
+const TOTAL_BUDGET_MS = 50_000;
+const PER_CALL_MS = 22_000;
+
+export async function withModelFallback<T>(
+  fn: (model: string, timeoutMs: number) => Promise<T>
+): Promise<T> {
+  const started = Date.now();
   let lastError: unknown;
-  for (const model of modelChain()) {
+  outer: for (const model of modelChain()) {
     for (let attempt = 0; attempt < 2; attempt++) {
+      const remaining = TOTAL_BUDGET_MS - (Date.now() - started);
+      if (remaining < 4_000) break outer;
       try {
-        return await fn(model);
+        return await fn(model, Math.min(PER_CALL_MS, remaining));
       } catch (err) {
         lastError = err;
-        if (isModelUnavailable(err) || isRateLimited(err)) break;
+        console.warn(
+          `[gemini] ${model} attempt ${attempt + 1} failed (${statusOf(err) ?? "no status"}): ${messageOf(err).slice(0, 500)}`
+        );
+        if (isModelUnavailable(err) || isRateLimited(err) || isTimeout(err)) break;
         if (err instanceof OutputError || isTransient(err)) {
           if (attempt === 0) {
             await sleep(600);
@@ -177,7 +198,7 @@ export async function withModelFallback<T>(fn: (model: string) => Promise<T>): P
       }
     }
   }
-  throw toUserError(lastError);
+  throw toUserError(lastError ?? new AppError("Gemini took too long to answer. Please try again.", 504));
 }
 
 /** Model output we couldn't use (empty, truncated, malformed). Retryable. */
@@ -228,11 +249,12 @@ export async function generateJson<T>(opts: {
   maxOutputTokens?: number;
 }): Promise<T> {
   const client = getClient();
-  return withModelFallback(async (model) => {
+  return withModelFallback(async (model, timeoutMs) => {
     const result = await client.models.generateContent({
       model,
       contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
       config: {
+        abortSignal: AbortSignal.timeout(timeoutMs),
         systemInstruction: opts.system,
         responseMimeType: "application/json",
         responseSchema: opts.schema as never,
@@ -257,11 +279,15 @@ export async function openTextStream(opts: {
   maxOutputTokens?: number;
 }): Promise<AsyncGenerator<string>> {
   const client = getClient();
-  return withModelFallback(async (model) => {
+  return withModelFallback(async (model, timeoutMs) => {
+    // Only the wait for the first chunk is time-boxed; once text flows it may finish.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     const stream = await client.models.generateContentStream({
       model,
       contents: opts.contents,
       config: {
+        abortSignal: controller.signal,
         systemInstruction: opts.system,
         thinkingConfig: thinkingFor(model, "fast"),
         maxOutputTokens: opts.maxOutputTokens ?? 1024,
@@ -269,7 +295,12 @@ export async function openTextStream(opts: {
       },
     });
     const iterator = stream[Symbol.asyncIterator]();
-    const first = await iterator.next();
+    let first: IteratorResult<{ text?: string }>;
+    try {
+      first = await iterator.next();
+    } finally {
+      clearTimeout(timer);
+    }
     async function* chunks(): AsyncGenerator<string> {
       if (!first.done && first.value.text) yield first.value.text;
       if (first.done) return;
