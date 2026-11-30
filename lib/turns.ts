@@ -17,25 +17,25 @@ export interface ParsedTurn {
   pendingMarker: boolean;
 }
 
-const LEADING = /^\s*\[(?:Q\s*(\d+)|(END))\]\s*/i;
+const FIRST = /\[(?:Q\s*(\d+)|(END))\]/i;
 const ANYWHERE = /\[(?:Q\s*\d+|END)\]\s*/gi;
+/** A marker that has only partly arrived at the end of a streaming reply, e.g. "[Q" or "[EN". */
+const PARTIAL_AT_END = /\[(?:Q\s*\d*|E|EN|END)?$/i;
 
+/**
+ * The interviewer is told to open each turn with its marker, but models sometimes
+ * greet first ("Hi, I'm Alex. [Q1] ..."), so the first marker anywhere counts.
+ */
 export function parseTurn(raw: string): ParsedTurn {
   const trimmed = raw.trimStart();
   if (trimmed.startsWith("[") && !trimmed.includes("]") && trimmed.length < 8) {
     return { questionId: null, ended: false, text: "", pendingMarker: true };
   }
-  const match = raw.match(LEADING);
+  const match = raw.match(FIRST);
   const questionId = match?.[1] ? Number(match[1]) : null;
-  const endedAtStart = Boolean(match?.[2]);
-  const rest = match ? raw.slice(match[0].length) : raw;
-  const endedLater = /\[END\]/i.test(rest);
-  return {
-    questionId,
-    ended: endedAtStart || endedLater,
-    text: rest.replace(ANYWHERE, "").trim(),
-    pendingMarker: false,
-  };
+  const ended = /\[END\]/i.test(raw);
+  const text = raw.replace(PARTIAL_AT_END, "").replace(ANYWHERE, "").replace(/\n{3,}/g, "\n\n").trim();
+  return { questionId, ended, text, pendingMarker: false };
 }
 
 export function stripMarkers(text: string): string {

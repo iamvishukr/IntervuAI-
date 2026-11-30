@@ -64,6 +64,7 @@ function buildTranscript(messages: ChatMessage[]) {
     if (m.role === "assistant") {
       const turn = parseTurn(m.content);
       if (turn.questionId) current = turn.questionId;
+      else if (!current && !turn.ended) current = 1; // unmarked opening turn asks Q1
       lines.push(`INTERVIEWER${current ? ` (Q${current})` : ""}: ${turn.text}`);
     } else {
       if (current) answered.add(current);

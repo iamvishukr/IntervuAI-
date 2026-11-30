@@ -61,6 +61,7 @@ export default function InterviewStage(p: Props) {
       if (m.role === "assistant") {
         const t = parseTurn(m.content);
         if (t.questionId) q = t.questionId;
+        else if (!q && !t.ended && t.text) q = 1; // unmarked opening turn asks Q1
         if (t.ended) done = true;
         return { role: m.role, text: t.text, pending: t.pendingMarker, q };
       }

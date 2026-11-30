@@ -11,7 +11,7 @@ Built with **Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Mot
 - **Reliable progress tracking** — every interviewer turn starts with a `[Q#]` / `[END]` marker (hidden in the UI), so the question rail and progress bar stay correct even with follow-ups.
 - **Voice mode** — answer by speaking (Web Speech API) and have Alex read questions aloud. Works in Chrome and Edge; falls back to typing elsewhere.
 - **Honest scorecard** — 0–100 score with a readiness label, four skill ratings, strengths and fixes, plus a per-question review with a "stronger answer" written from your own background. Download it as Markdown.
-- **Resilient AI layer** — tries `gemini-3.5-flash`, then `gemini-2.5-flash`, then `gemini-3.1-flash-lite`; retries transient errors, moves to another model on quota or retirement errors, and shows readable error messages instead of raw API output.
+- **Resilient AI layer** — tries `gemini-2.5-flash`, then `gemini-3.5-flash`, then `gemini-3.1-flash-lite`. A busy, slow, rate-limited or retired model hands off to the next one right away and is skipped for a minute, every call is time-boxed to stay under Vercel's 60s limit, and errors are shown as plain messages.
 - **Light & dark themes**, an animated landing page, and reduced-motion support.
 - **Zero database, zero auth** — nothing you paste is stored.
 
@@ -68,6 +68,7 @@ lib/
 **Design decisions worth knowing**
 
 - **Thinking budget is explicit.** Thinking tokens count against `maxOutputTokens`. Interview turns use minimal thinking so replies are never cut off; scoring uses a small budget for better judgement.
+- **The client uses the `v1beta` API.** `@google/genai` defaults to `v1`, which rejects system instructions — the cause of the AI failing before this refactor.
 - **Errors surface before streaming starts.** The interview route waits for the first chunk before returning, so quota or key errors become proper HTTP errors (and can fall back to another model) instead of a half-written reply.
 - **Structured output for anything parsed.** Questions and feedback use `responseSchema`, are validated and clamped server-side, and are retried once if unreadable.
 

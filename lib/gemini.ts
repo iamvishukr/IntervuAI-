@@ -4,19 +4,31 @@ import type { ChatMessage } from "@/lib/types";
 
 /**
  * Models are tried in order. The first one that answers wins.
- * - gemini-3.5-flash: current stable Flash model.
- * - gemini-2.5-flash: previous Flash model (kept as a fallback while it is still served).
+ * - gemini-2.5-flash: fast and dependable on the free tier. If Google retires it,
+ *   the 404 is instant and the next model takes over.
+ * - gemini-3.5-flash: newest Flash model; often busy (503) on the free tier.
  * - gemini-3.1-flash-lite: cheapest stable model, separate free-tier quota.
  * Set GEMINI_MODEL (comma-separated) to put your own models first.
  */
-const DEFAULT_MODELS = ["gemini-3.5-flash", "gemini-2.5-flash", "gemini-3.1-flash-lite"];
+const DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"];
+
+/**
+ * Models that just failed with overload, quota or a timeout are skipped for a
+ * minute (per server instance), so later requests don't wait on them again.
+ */
+const COOLDOWN_MS = 60_000;
+const coolingUntil = new Map<string, number>();
 
 export function modelChain(): string[] {
   const fromEnv = (process.env.GEMINI_MODEL || "")
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
-  return Array.from(new Set([...fromEnv, ...DEFAULT_MODELS]));
+  const all = Array.from(new Set([...fromEnv, ...DEFAULT_MODELS]));
+  const now = Date.now();
+  const ready = all.filter((m) => (coolingUntil.get(m) ?? 0) <= now);
+  // If everything is cooling down, try them all anyway.
+  return ready.length ? [...ready, ...all.filter((m) => !ready.includes(m))] : all;
 }
 
 export function isMockMode(): boolean {
@@ -169,7 +181,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 /** Stay under Vercel's 60s function limit, leaving time to respond. */
 const TOTAL_BUDGET_MS = 50_000;
-const PER_CALL_MS = 22_000;
+const PER_CALL_MS = 20_000;
 
 export async function withModelFallback<T>(
   fn: (model: string, timeoutMs: number) => Promise<T>
@@ -187,14 +199,18 @@ export async function withModelFallback<T>(
         console.warn(
           `[gemini] ${model} attempt ${attempt + 1} failed (${statusOf(err) ?? "no status"}): ${messageOf(err).slice(0, 500)}`
         );
-        if (isModelUnavailable(err) || isRateLimited(err) || isTimeout(err)) break;
-        if (err instanceof OutputError || isTransient(err)) {
-          if (attempt === 0) {
-            await sleep(600);
-            continue;
-          }
+        if (isModelUnavailable(err)) break;
+        // Busy, out of quota or slow: skip this model for a while and try the next one now.
+        if (isRateLimited(err) || isTimeout(err) || isTransient(err)) {
+          coolingUntil.set(model, Date.now() + COOLDOWN_MS);
           break;
         }
+        // Unreadable output: one more try on the same model.
+        if (err instanceof OutputError && attempt === 0) {
+          await sleep(400);
+          continue;
+        }
+        if (err instanceof OutputError) break;
         throw toUserError(err);
       }
     }
@@ -283,7 +299,7 @@ export async function openTextStream(opts: {
   return withModelFallback(async (model, timeoutMs) => {
     // Only the wait for the first chunk is time-boxed; once text flows it may finish.
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, 15_000));
     const stream = await client.models.generateContentStream({
       model,
       contents: opts.contents,
