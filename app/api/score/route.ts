@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { INTERVIEW_STARTER } from "@/lib/editor-template";
 import { generateJson, isMockMode, toUserError } from "@/lib/ai";
 import { mockReview } from "@/lib/mock";
 import { buildScorePrompt, SCORE_SYSTEM, scoreSchema, validateReview, type RawReview, type ScoreTask } from "@/lib/prompts/score";
@@ -63,8 +64,9 @@ export async function POST(req: NextRequest) {
       }
       task = { lld, starter };
     } else {
-      if (code.some(([, text]) => text.includes("Hello from the hedgerow"))) {
-        return fail("This is still the IDE's sample project. Write your own code, then ask for a score.", 422);
+      const untouched = code.length === 1 && squash(code[0][1]) === squash(INTERVIEW_STARTER);
+      if (untouched || code.some(([, text]) => text.includes("Hello from the hedgerow"))) {
+        return fail("There's only sample code here so far. Write your own, then ask for a score.", 422);
       }
       if (typeof body.question === "string" && body.question.trim()) task = { question: body.question.slice(0, 2000) };
     }

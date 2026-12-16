@@ -1,8 +1,9 @@
 // Creates any missing tables. Runs before every build and is safe to repeat.
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { strictSsl } from "./connection.mjs";
 
-const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+const connectionString = strictSsl(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL);
 
 if (!connectionString) {
   console.warn("[migrate] DATABASE_URL is not set, so accounts will be switched off.");

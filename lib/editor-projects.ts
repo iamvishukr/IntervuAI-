@@ -47,6 +47,13 @@ export function openNext(id: string): void {
   if (entry) writeJson("hw:index", [entry, ...list.filter((p) => p.id !== id)]);
 }
 
+/** Adds a project that the IDE opens the next time it loads. */
+export function createProject(name: string, files: Record<string, string>): void {
+  const id = Math.random().toString(36).slice(2, 10);
+  writeJson(`hw:p:${id}`, { id, name, files, open: ["src/App.jsx"], active: "src/App.jsx" });
+  writeJson("hw:index", [{ id, name, at: Date.now() }, ...projectList()]);
+}
+
 /** Waits for the IDE to save the latest edit, then reads the project. */
 export async function readProject(id?: string | null): Promise<EditorProject | null> {
   await new Promise((resolve) => setTimeout(resolve, SAVE_DELAY_MS));

@@ -29,6 +29,8 @@ export default function AuthForm({ mode, next, available }: { mode: "login" | "s
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const wrongLogin = mode === "login" && /invalid email or password/i.test(error);
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const { name, email, password } = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -39,7 +41,7 @@ export default function AuthForm({ mode, next, available }: { mode: "login" | "s
       else await authRequest("sign-up/email", { name: name.trim(), email, password });
       window.location.assign(next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That didn't work. Please try again.");
+      setError(err instanceof Error ? err.message.replace(/([^.!?])$/, "$1.") : "That didn't work. Please try again.");
       setBusy(false);
     }
   }
@@ -102,6 +104,7 @@ export default function AuthForm({ mode, next, available }: { mode: "login" | "s
         {error && (
           <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm">
             {error}
+            {wrongLogin && " If you haven't signed up yet, create an account first."}
           </p>
         )}
         <button type="submit" disabled={busy || !available} className="btn-primary w-full">

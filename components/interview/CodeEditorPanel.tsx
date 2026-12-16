@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ScoredEditor from "@/components/scoring/ScoredEditor";
+import FullScreenButton from "@/components/ui/FullScreenButton";
+import { createProject } from "@/lib/editor-projects";
+import { INTERVIEW_STARTER, INTERVIEW_STYLES, projectFiles } from "@/lib/editor-template";
+import { FULL_SCREEN_CLASS, useFullScreen } from "@/hooks/useFullScreen";
 
 /**
  * The IDE beside the chat. Code can be scored here against the question on the table.
@@ -24,6 +28,14 @@ export default function CodeEditorPanel({
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const visitedRef = useRef(false);
+  // Each interview gets its own project, so it never opens or changes a saved answer.
+  // This runs during the first render because it has to happen before the IDE loads.
+  useState(() => {
+    const when = new Date().toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const name = `Mock interview, ${when}`;
+    createProject(name, projectFiles(name, INTERVIEW_STARTER, INTERVIEW_STYLES));
+  });
+  const { on: full, setOn: setFull } = useFullScreen();
   const onFocusTakenRef = useRef(onFocusTaken);
   onFocusTakenRef.current = onFocusTaken;
 
@@ -48,6 +60,11 @@ export default function CodeEditorPanel({
     };
   }, [openedByUser]);
 
+  function close() {
+    setFull(false);
+    onClose();
+  }
+
   return (
     <section
       aria-label="Code editor"
@@ -55,30 +72,22 @@ export default function CodeEditorPanel({
         visitedRef.current = true;
       }}
       // Hidden rather than unmounted, so closing the panel doesn't reload the editor.
-      className={`glass h-[calc(100dvh-11rem)] min-h-[520px] min-w-0 flex-col overflow-hidden rounded-3xl lg:h-full lg:min-h-0 ${open ? "flex" : "hidden"}`}
+      className={`min-w-0 flex-col overflow-hidden ${open ? "flex" : "hidden"} ${
+        full ? FULL_SCREEN_CLASS : "glass h-[calc(100dvh-11rem)] min-h-[520px] rounded-3xl lg:h-full lg:min-h-0"
+      }`}
     >
       <div className="flex items-center justify-between gap-3 border-b hairline px-5 py-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium">Code editor</p>
+          {/* The chat is out of sight in full screen, so keep the question in view. */}
+          <p className={`text-sm font-medium ${full ? "line-clamp-2" : ""}`}>{(full && question) || "Code editor"}</p>
           <p className="text-xs text-muted">JavaScript and React. Paste code into your answer to show Alex.</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <a
-            href="/ide"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="icon-btn"
-            aria-label="Open the editor in a new tab"
-            title="Open in a new tab"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-            </svg>
-          </a>
-          <button type="button" onClick={onClose} className="btn-secondary !px-4 lg:hidden">
+          <FullScreenButton on={full} onChange={setFull} />
+          <button type="button" onClick={close} className="btn-secondary whitespace-nowrap !px-4 lg:hidden">
             Back to chat
           </button>
-          <button type="button" onClick={onClose} className="icon-btn hidden lg:inline-flex" aria-label="Close code editor" title="Close">
+          <button type="button" onClick={close} className="icon-btn hidden lg:inline-flex" aria-label="Close code editor" title="Close">
             ✕
           </button>
         </div>

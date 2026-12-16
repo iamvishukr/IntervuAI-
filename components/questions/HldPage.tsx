@@ -3,7 +3,8 @@ import AskedAt from "@/components/questions/AskedAt";
 import BulletList from "@/components/questions/BulletList";
 import HldAnswer from "@/components/questions/HldAnswer";
 import QuestionMeta from "@/components/questions/QuestionMeta";
-import type { HldQuestion } from "@/lib/questions";
+import QuestionNav from "@/components/questions/QuestionNav";
+import { getNeighbours, type HldQuestion } from "@/lib/questions";
 
 export default function HldPage({ question: q }: { question: HldQuestion }) {
   return (
@@ -32,6 +33,8 @@ export default function HldPage({ question: q }: { question: HldQuestion }) {
 
       <h2 className="mt-10 font-display text-xl font-semibold">Likely follow-ups</h2>
       <BulletList items={q.followUps} />
+
+      <QuestionNav {...getNeighbours(q)} />
     </article>
   );
 }

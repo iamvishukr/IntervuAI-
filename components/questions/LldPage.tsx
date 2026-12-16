@@ -3,17 +3,19 @@ import AskedAt from "@/components/questions/AskedAt";
 import BulletList from "@/components/questions/BulletList";
 import CodeBlock from "@/components/questions/CodeBlock";
 import QuestionMeta from "@/components/questions/QuestionMeta";
+import QuestionNav from "@/components/questions/QuestionNav";
 import Reveal from "@/components/questions/Reveal";
 import LldWorkspace from "@/components/questions/LldWorkspace";
-import type { LldQuestion } from "@/lib/questions";
+import { getNeighbours, type LldQuestion } from "@/lib/questions";
 import { getWorkspace } from "@/lib/questions/workspace";
 
 /** The question beside the IDE on wide screens, above it on small ones. */
 export default async function LldPage({ question: q }: { question: LldQuestion }) {
   const { starterUrl, solution, styles } = await getWorkspace(q);
+  const neighbours = getNeighbours(q);
 
   return (
-    <LldWorkspace slug={q.slug} starterUrl={starterUrl}>
+    <LldWorkspace slug={q.slug} minutes={q.minutes} starterUrl={starterUrl} next={neighbours.next}>
       <article>
         <QuestionMeta kind={q.kind} level={q.level} minutes={q.minutes}>
           <CompleteToggle slug={q.slug} />
@@ -41,6 +43,8 @@ export default async function LldPage({ question: q }: { question: LldQuestion }
             <CodeBlock name="Styles (already in the starter)" code={styles} />
           </Reveal>
         </div>
+
+        <QuestionNav {...neighbours} />
       </article>
     </LldWorkspace>
   );

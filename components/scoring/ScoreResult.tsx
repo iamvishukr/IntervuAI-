@@ -11,7 +11,8 @@ function tone(score: number) {
 
 /** A score out of 10, the reason behind each mark, and what to change next. */
 export default function ScoreResult({ result }: { result: CodeScore }) {
-  const { status, review, error, completed } = result;
+  const { status, review, error, previous, completed } = result;
+  const change = review && previous !== null ? Math.round((review.score - previous) * 10) / 10 : 0;
 
   if (status === "scoring") {
     return (
@@ -43,6 +44,11 @@ export default function ScoreResult({ result }: { result: CodeScore }) {
             </p>
             <div>
               <p className="text-lg leading-snug">{review.verdict}</p>
+              {change !== 0 && (
+                <p className="mt-1 text-sm text-muted">
+                  {change > 0 ? "Up" : "Down"} {Math.abs(change)} from {previous}
+                </p>
+              )}
               {completed && <p className="mt-1 text-sm">✓ Marked as completed</p>}
             </div>
           </div>

@@ -10,7 +10,7 @@ Built with **Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Mot
 - **Live streaming interviewer** — one question at a time, at most one follow-up per question, streamed token by token. Stop a reply mid-stream or retry a failed turn.
 - **Reliable progress tracking** — every interviewer turn starts with a `[Q#]` / `[END]` marker (hidden in the UI), so the question rail and progress bar stay correct even with follow-ups.
 - **Voice mode** — answer by speaking (Web Speech API) and have Alex read questions aloud. Works in Chrome and Edge; falls back to typing elsewhere.
-- **Code editor** — our [Chevwren](https://chevwren.vercel.app) IDE, beside the interview chat, on each LLD question and full-size at `/ide`. Alex can't see the editor, so paste code into your answer to discuss it.
+- **Code editor** — our [Chevwren](https://chevwren.vercel.app) IDE, beside the interview chat, on each LLD question and full-size at `/ide`. It can fill the whole screen, and on LLD questions the split can be dragged. Each interview gets its own project. Alex can't see the editor, so paste code into your answer to discuss it.
 - **Code scores** — "Score my code" gives a mark out of 10 for requirements, modularity, code quality, edge cases and accessibility, with a reason for each and what to improve.
 - **Progress** — every question has a checkbox in the menu. LLD questions are ticked off at 6/10 or more, HLD questions once every part of the answer has been opened, and either can be changed by hand.
 - **Questions by company** — `/questions` has frontend LLD (build it in the IDE, with starter code and a solution) and HLD (worked system design answers). Company tags link to the public report they come from.
