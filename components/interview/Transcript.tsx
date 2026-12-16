@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import Dots from "@/components/interview/Dots";
+import Dots from "@/components/ui/Dots";
 import type { InterviewProgress } from "@/lib/interview-progress";
 
 interface Props {

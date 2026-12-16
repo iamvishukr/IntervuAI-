@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Dots from "@/components/interview/Dots";
+import { useEffect, useRef } from "react";
+import CodeEditorFrame from "@/components/editor/CodeEditorFrame";
 import { CODE_EDITOR_URL } from "@/lib/config";
 
 /**
@@ -20,7 +20,6 @@ export default function CodeEditorPanel({
   /** The editor took the cursor while loading, without the candidate going there. */
   onFocusTaken: () => void;
 }) {
-  const [loaded, setLoaded] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const visitedRef = useRef(false);
   const onFocusTakenRef = useRef(onFocusTaken);
@@ -82,21 +81,7 @@ export default function CodeEditorPanel({
           </button>
         </div>
       </div>
-      <div className="relative min-h-0 flex-1">
-        {!loaded && (
-          <div className="absolute inset-0 flex items-center justify-center gap-3 text-sm text-muted">
-            <Dots label="Loading" /> Loading the editor…
-          </div>
-        )}
-        <iframe
-          ref={frameRef}
-          src={CODE_EDITOR_URL}
-          title="Chevwren code editor"
-          allow="clipboard-read; clipboard-write"
-          onLoad={() => setLoaded(true)}
-          className="relative h-full w-full border-0"
-        />
-      </div>
+      <CodeEditorFrame ref={frameRef} />
     </section>
   );
 }

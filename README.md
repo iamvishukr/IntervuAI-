@@ -10,7 +10,7 @@ Built with **Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Mot
 - **Live streaming interviewer** — one question at a time, at most one follow-up per question, streamed token by token. Stop a reply mid-stream or retry a failed turn.
 - **Reliable progress tracking** — every interviewer turn starts with a `[Q#]` / `[END]` marker (hidden in the UI), so the question rail and progress bar stay correct even with follow-ups.
 - **Voice mode** — answer by speaking (Web Speech API) and have Alex read questions aloud. Works in Chrome and Edge; falls back to typing elsewhere.
-- **Code editor beside the chat** — our [Chevwren](https://chevwren.vercel.app) IDE opens in a column next to the interview to write and run JavaScript and React. Alex can't see the editor, so paste code into your answer to discuss it.
+- **Code editor beside the chat** — our [Chevwren](https://chevwren.vercel.app) IDE opens in a column next to the interview to write and run JavaScript and React. Alex can't see the editor, so paste code into your answer to discuss it. The same IDE opens full-size at `/ide`, from the button on the landing page.
 - **Honest scorecard** — 0–100 score with a readiness label, four skill ratings, strengths and fixes, plus a per-question review with a "stronger answer" written from your own background. Download it as Markdown.
 - **Resilient AI layer** — tries `gemini-2.5-flash`, then `gemini-3.5-flash`, then `gemini-3.1-flash-lite`. A busy, slow, rate-limited or retired model hands off to the next one right away and is skipped for a minute, every call is time-boxed to stay under Vercel's 60s limit, and errors are shown as plain messages.
 - **Light & dark themes**, an animated landing page, and reduced-motion support.
@@ -50,6 +50,7 @@ Mock mode runs the full flow (questions, streamed interview, scorecard) with bui
 app/
 ├── page.tsx                  # Landing page (composes components/landing)
 ├── prep/page.tsx             # Picks the screen for the current stage
+├── ide/page.tsx              # The code editor, full-size
 └── api/                      # Thin routes: check input → build prompt → call lib/ai
     ├── parse-resume/         # PDF/DOCX/TXT upload → text
     ├── generate-questions/   # JD + resume + settings → tailored questions
@@ -60,6 +61,7 @@ components/
 ├── session/                  # Header, stepper and error banner around /prep
 ├── setup/                    # Brief form, resume upload, generating screen
 ├── interview/                # Interview layout, transcript, composer, CodeEditorPanel
+├── editor/                   # The embedded Chevwren frame, shared by /ide and the interview
 ├── scorecard/                # Score ring, skills, highlights, question reviews
 └── ui/                       # Shared pieces: Orb, Aurora, Segmented, ThemeToggle…
 hooks/
