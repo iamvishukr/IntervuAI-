@@ -11,6 +11,7 @@ Built with **Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Mot
 - **Reliable progress tracking** — every interviewer turn starts with a `[Q#]` / `[END]` marker (hidden in the UI), so the question rail and progress bar stay correct even with follow-ups.
 - **Voice mode** — answer by speaking (Web Speech API) and have Alex read questions aloud. Works in Chrome and Edge; falls back to typing elsewhere.
 - **Code editor beside the chat** — our [Chevwren](https://chevwren.vercel.app) IDE opens in a column next to the interview to write and run JavaScript and React. Alex can't see the editor, so paste code into your answer to discuss it. The same IDE opens full-size at `/ide`, from the button on the landing page.
+- **Questions by company** — `/questions` has frontend LLD (build it in the IDE, with starter code and a solution) and HLD (worked system design answers). Company tags link to the public report they come from.
 - **Honest scorecard** — 0–100 score with a readiness label, four skill ratings, strengths and fixes, plus a per-question review with a "stronger answer" written from your own background. Download it as Markdown.
 - **Resilient AI layer** — tries `gemini-2.5-flash`, then `gemini-3.5-flash`, then `gemini-3.1-flash-lite`. A busy, slow, rate-limited or retired model hands off to the next one right away and is skipped for a minute, every call is time-boxed to stay under Vercel's 60s limit, and errors are shown as plain messages.
 - **Light & dark themes**, an animated landing page, and reduced-motion support.
@@ -51,6 +52,7 @@ app/
 ├── page.tsx                  # Landing page (composes components/landing)
 ├── prep/page.tsx             # Picks the screen for the current stage
 ├── ide/page.tsx              # The code editor, full-size
+├── questions/                # Question list and one static page per question
 └── api/                      # Thin routes: check input → build prompt → call lib/ai
     ├── parse-resume/         # PDF/DOCX/TXT upload → text
     ├── generate-questions/   # JD + resume + settings → tailored questions
@@ -62,8 +64,10 @@ components/
 ├── setup/                    # Brief form, resume upload, generating screen
 ├── interview/                # Interview layout, transcript, composer, CodeEditorPanel
 ├── editor/                   # The embedded Chevwren frame, shared by /ide and the interview
+├── questions/                # Question list, filters, LLD workspace, HLD answer
 ├── scorecard/                # Score ring, skills, highlights, question reviews
 └── ui/                       # Shared pieces: Orb, Aurora, Segmented, ThemeToggle…
+content/questions/<slug>/       # LLD starter.jsx, solution.jsx and styles.css
 hooks/
 ├── useInterviewSession.ts    # All state for one session: stage, transcript, scorecard
 ├── useCodeEditor.ts          # When the editor column is open
@@ -72,6 +76,7 @@ lib/
 ├── ai/                       # Only place that talks to the model: fallback, JSON, streaming, errors
 ├── prompts/                  # Prompt, schema and output validation for each AI task
 ├── api/client.ts             # Browser calls to our API routes
+├── questions/                # Question data, company sources, IDE starter links
 ├── interview-progress.ts     # Current question and progress, from the turn markers
 ├── turns.ts                  # [Q#]/[END] marker parsing (client + server)
 ├── scorecard-markdown.ts     # Downloadable report
@@ -85,6 +90,13 @@ lib/
 - **The client uses the `v1beta` API.** `@google/genai` defaults to `v1`, which rejects system instructions — the cause of the AI failing before this refactor.
 - **Errors surface before streaming starts.** The interview route waits for the first chunk before returning, so quota or key errors become proper HTTP errors (and can fall back to another model) instead of a half-written reply.
 - **Structured output for anything parsed.** Questions and feedback use `responseSchema`, are validated and clamped server-side, and are retried once if unreadable.
+
+## Adding a question
+
+1. Add an entry to `lib/questions/lld.ts` or `lib/questions/hld.ts`. Tag a company only with a public source in `lib/questions/sources.ts` that names the question.
+2. For LLD, also add `starter.jsx`, `solution.jsx` and `styles.css` in `content/questions/<slug>/`.
+
+Write the question and answer in your own words.
 
 ## Environment variables
 

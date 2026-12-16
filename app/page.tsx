@@ -4,6 +4,7 @@ import Footer from "@/components/landing/Footer";
 import Hero from "@/components/landing/Hero";
 import HowItWorks from "@/components/landing/HowItWorks";
 import Nav from "@/components/landing/Nav";
+import QuestionBank from "@/components/landing/QuestionBank";
 import RoleMarquee from "@/components/landing/RoleMarquee";
 import ScorecardSection from "@/components/landing/ScorecardSection";
 
@@ -14,6 +15,7 @@ export default function Home() {
       <Hero />
       <RoleMarquee />
       <HowItWorks />
+      <QuestionBank />
       <Features />
       <ScorecardSection />
       <CallToAction />

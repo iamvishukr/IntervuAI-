@@ -1,0 +1,8 @@
+.shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; }
+h2 { margin: 0 0 8px; font-size: 20px; }
+label { margin-right: 16px; }
+ul { list-style: none; margin: 8px 0; padding: 0; }
+li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #ecebf4; }
+small { color: #5c5880; }
+.qty { display: inline-flex; gap: 10px; align-items: center; }
+.total { font-weight: 700; border: 0; }

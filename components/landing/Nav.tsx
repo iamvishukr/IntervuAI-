@@ -18,6 +18,9 @@ export default function Nav() {
           <a href="#how" className="hidden text-sm text-muted transition-colors hover:text-ink sm:block">
             How it works
           </a>
+          <Link href="/questions" className="hidden text-sm text-muted transition-colors hover:text-ink sm:block">
+            Questions
+          </Link>
           <ThemeToggle />
           <Link href="/prep" aria-label="Start practicing" className="btn-primary !gap-1 whitespace-nowrap !px-4 !py-2.5">
             Start<span className="hidden sm:inline">practicing</span>

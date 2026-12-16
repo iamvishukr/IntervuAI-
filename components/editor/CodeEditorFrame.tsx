@@ -4,8 +4,11 @@ import { forwardRef, useState } from "react";
 import Dots from "@/components/ui/Dots";
 import { CODE_EDITOR_URL } from "@/lib/config";
 
-/** The embedded Chevwren IDE. Fills a flex column. */
-const CodeEditorFrame = forwardRef<HTMLIFrameElement>(function CodeEditorFrame(_props, ref) {
+/** The embedded Chevwren IDE. Fills a flex column. `src` can open it on a specific project. */
+const CodeEditorFrame = forwardRef<HTMLIFrameElement, { src?: string }>(function CodeEditorFrame(
+  { src = CODE_EDITOR_URL },
+  ref
+) {
   const [loaded, setLoaded] = useState(false);
   return (
     <div className="relative min-h-0 flex-1">
@@ -16,7 +19,7 @@ const CodeEditorFrame = forwardRef<HTMLIFrameElement>(function CodeEditorFrame(_
       )}
       <iframe
         ref={ref}
-        src={CODE_EDITOR_URL}
+        src={src}
         title="Chevwren code editor"
         allow="clipboard-read; clipboard-write"
         onLoad={() => setLoaded(true)}

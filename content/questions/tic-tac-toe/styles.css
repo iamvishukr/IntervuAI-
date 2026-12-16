@@ -1,0 +1,3 @@
+.board { display: grid; gap: 6px; margin-bottom: 16px; }
+.board button { height: 72px; font-size: 32px; border: 1px solid #8a87a3; border-radius: 8px; background: #fff; }
+.board .win { background: #bbf7d0; }
