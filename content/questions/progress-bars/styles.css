@@ -1,0 +1,6 @@
+.track { position: relative; height: 26px; max-width: 480px; margin-top: 10px; background: #e7e5f2; border-radius: 6px; overflow: hidden; }
+.track span { position: absolute; left: 10px; font-size: 13px; line-height: 26px; }
+.fill { height: 100%; background: #a78bfa; transform: scaleX(0); transform-origin: left; }
+.fill.running { animation: grow linear forwards; }
+.fill.done { transform: none; background: #6ee7b7; }
+@keyframes grow { to { transform: scaleX(1); } }

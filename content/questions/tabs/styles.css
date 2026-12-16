@@ -1,0 +1,4 @@
+.tablist { display: flex; gap: 4px; border-bottom: 1px solid #d5d3e3; margin-bottom: 16px; }
+.tablist button { border: 0; background: none; padding: 8px 14px; border-bottom: 3px solid transparent; }
+.tablist button[aria-selected='true'] { border-color: #7c3aed; font-weight: 600; }
+.tablist button:disabled { color: #9b98b3; cursor: not-allowed; }

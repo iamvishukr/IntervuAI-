@@ -1,0 +1,14 @@
+.chat { display: grid; grid-template-columns: minmax(130px, 1fr) 2fr; height: 420px; border: 1px solid #d5d3e3; border-radius: 12px; overflow: hidden; }
+nav { border-right: 1px solid #d5d3e3; overflow: auto; padding: 8px; }
+nav input, form input { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #8a87a3; border-radius: 8px; }
+nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px; border-radius: 8px; margin-top: 4px; }
+nav button[aria-current='true'] { background: #ede9fe; }
+nav small { display: block; color: #5c5880; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+section { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+h2 { margin: 0; padding: 10px 14px; font-size: 18px; border-bottom: 1px solid #d5d3e3; }
+ol { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+ol li { align-self: flex-start; max-width: 80%; padding: 6px 12px; border-radius: 12px; background: #ecebf4; overflow-wrap: anywhere; }
+ol .mine { align-self: flex-end; background: #ddd6fe; }
+ol .end { padding: 0; }
+form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #d5d3e3; }
+.hint { place-self: center; color: #5c5880; }

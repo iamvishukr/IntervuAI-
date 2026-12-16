@@ -1,6 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import AuthButton from "@/components/account/AuthButton";
+import SiteMenu from "@/components/menu/SiteMenu";
 import Stepper from "@/components/session/Stepper";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -9,7 +11,10 @@ export default function SessionHeader({ step, live }: { step: 0 | 1 | 2; live: b
   return (
     <header className="glass sticky top-0 z-40 rounded-none border-x-0 border-t-0">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
-        <Logo />
+        <div className="flex items-center gap-3">
+          <SiteMenu />
+          <Logo />
+        </div>
         <div className="hidden md:block">
           <Stepper current={step} />
         </div>
@@ -27,6 +32,7 @@ export default function SessionHeader({ step, live }: { step: 0 | 1 | 2; live: b
             )}
           </AnimatePresence>
           <ThemeToggle />
+          <AuthButton />
         </div>
       </div>
     </header>

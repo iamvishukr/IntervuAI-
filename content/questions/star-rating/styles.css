@@ -1,0 +1,7 @@
+.stars { border: 0; padding: 0; margin: 0 0 16px; }
+.stars legend { font-weight: 600; }
+.stars label { font-size: 32px; line-height: 1; color: #c9c6dc; cursor: pointer; }
+.stars label.on { color: #d97706; }
+.stars input, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.stars label:has(:focus-visible) { outline: 2px solid #7c3aed; border-radius: 4px; }
+output { display: block; margin-top: 12px; }

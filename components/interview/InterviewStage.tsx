@@ -155,6 +155,7 @@ export default function InterviewStage(p: Props) {
       {editor.mounted && (
         <CodeEditorPanel
           open={editor.open}
+          question={p.questions.find((q) => q.id === progress.currentQ)?.question}
           openedByUser={editor.openedByUser}
           onClose={editor.hide}
           onFocusTaken={() => inputRef.current?.focus()}

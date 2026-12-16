@@ -1,0 +1,5 @@
+.files ul { list-style: none; margin: 0; padding-left: 18px; }
+.files > ul { padding: 0; }
+.files button { border: 0; background: none; padding: 4px; font-weight: 600; }
+.files .file { padding: 4px 4px 4px 22px; }
+.empty { margin: 0; padding-left: 40px; color: #5c5880; }

@@ -1,0 +1,5 @@
+.pages { display: flex; gap: 4px; }
+.pages > * { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; border: 1px solid #d5d3e3; background: #fff; }
+.pages span { border-color: transparent; }
+.pages [aria-current] { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.pages :disabled { color: #9b98b3; cursor: not-allowed; }

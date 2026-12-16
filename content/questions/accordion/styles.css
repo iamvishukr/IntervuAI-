@@ -1,0 +1,4 @@
+.section { border-bottom: 1px solid #d5d3e3; max-width: 480px; }
+.section h3 { margin: 0; }
+.section button { display: flex; justify-content: space-between; width: 100%; padding: 12px 4px; border: 0; background: none; font-weight: 600; text-align: left; }
+.section [role='region'] { padding: 0 4px 12px; }

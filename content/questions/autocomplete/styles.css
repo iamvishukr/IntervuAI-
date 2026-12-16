@@ -1,0 +1,8 @@
+.combo { position: relative; max-width: 320px; }
+.combo label { display: block; font-weight: 600; margin-bottom: 4px; }
+.combo input { width: 100%; padding: 8px 12px; border: 1px solid #8a87a3; border-radius: 8px; }
+.menu { position: absolute; inset-inline: 0; z-index: 1; margin-top: 4px; background: #fff; border: 1px solid #d5d3e3; border-radius: 8px; box-shadow: 0 8px 24px #0002; }
+.menu p { margin: 0; padding: 8px 12px; color: #5c5880; }
+.menu ul { list-style: none; margin: 0; padding: 4px; max-height: 240px; overflow: auto; }
+.menu li { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.menu li:hover, .menu li[aria-selected='true'] { background: #ede9fe; }
