@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import ResumeUpload from "@/components/ResumeUpload";
+import ResumeUpload from "@/components/setup/ResumeUpload";
 import Segmented from "@/components/ui/Segmented";
 import { SAMPLE_JOB, SAMPLE_RESUME } from "@/lib/sample";
 import type { InterviewSettings } from "@/lib/types";

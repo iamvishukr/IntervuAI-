@@ -10,6 +10,7 @@ Built with **Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Mot
 - **Live streaming interviewer** — one question at a time, at most one follow-up per question, streamed token by token. Stop a reply mid-stream or retry a failed turn.
 - **Reliable progress tracking** — every interviewer turn starts with a `[Q#]` / `[END]` marker (hidden in the UI), so the question rail and progress bar stay correct even with follow-ups.
 - **Voice mode** — answer by speaking (Web Speech API) and have Alex read questions aloud. Works in Chrome and Edge; falls back to typing elsewhere.
+- **Code editor beside the chat** — our [Chevwren](https://chevwren.vercel.app) IDE opens in a column next to the interview to write and run JavaScript and React. Alex can't see the editor, so paste code into your answer to discuss it.
 - **Honest scorecard** — 0–100 score with a readiness label, four skill ratings, strengths and fixes, plus a per-question review with a "stronger answer" written from your own background. Download it as Markdown.
 - **Resilient AI layer** — tries `gemini-2.5-flash`, then `gemini-3.5-flash`, then `gemini-3.1-flash-lite`. A busy, slow, rate-limited or retired model hands off to the next one right away and is skipped for a minute, every call is time-boxed to stay under Vercel's 60s limit, and errors are shown as plain messages.
 - **Light & dark themes**, an animated landing page, and reduced-motion support.
@@ -47,22 +48,33 @@ Mock mode runs the full flow (questions, streamed interview, scorecard) with bui
 
 ```
 app/
-├── page.tsx                     # Landing page
-├── prep/page.tsx                # Flow controller: setup → generating → interview → scorecard
-└── api/
-    ├── parse-resume/            # PDF/DOCX/TXT upload → text
-    ├── generate-questions/      # JD + resume + settings → tailored questions (JSON schema)
-    ├── interview/               # history → streamed interviewer turn ([Q#] markers)
-    └── feedback/                # transcript → scorecard + per-question reviews (JSON schema)
+├── page.tsx                  # Landing page (composes components/landing)
+├── prep/page.tsx             # Picks the screen for the current stage
+└── api/                      # Thin routes: check input → build prompt → call lib/ai
+    ├── parse-resume/         # PDF/DOCX/TXT upload → text
+    ├── generate-questions/   # JD + resume + settings → tailored questions
+    ├── interview/            # history → streamed interviewer turn ([Q#] markers)
+    └── feedback/             # transcript → scorecard + per-question reviews
 components/
-├── prep/                        # SetupStage, GeneratingStage, InterviewStage, ScorecardStage
-└── ui/                          # Orb, Aurora, Segmented, ThemeToggle, Confetti, Logo
+├── landing/                  # One file per landing section, copy in content.ts
+├── session/                  # Header, stepper and error banner around /prep
+├── setup/                    # Brief form, resume upload, generating screen
+├── interview/                # Interview layout, transcript, composer, CodeEditorPanel
+├── scorecard/                # Score ring, skills, highlights, question reviews
+└── ui/                       # Shared pieces: Orb, Aurora, Segmented, ThemeToggle…
+hooks/
+├── useInterviewSession.ts    # All state for one session: stage, transcript, scorecard
+├── useCodeEditor.ts          # When the editor column is open
+└── useDictation, useReadAloud, useElapsed
 lib/
-├── gemini.ts                    # Model fallback, thinking config, retries, friendly errors, streaming
-├── turns.ts                     # [Q#]/[END] marker parsing (client + server)
-├── useSpeech.ts                 # Dictation + read-aloud hooks
-├── mock.ts                      # Offline mock AI (MOCK_AI=1)
-└── types.ts
+├── ai/                       # Only place that talks to the model: fallback, JSON, streaming, errors
+├── prompts/                  # Prompt, schema and output validation for each AI task
+├── api/client.ts             # Browser calls to our API routes
+├── interview-progress.ts     # Current question and progress, from the turn markers
+├── turns.ts                  # [Q#]/[END] marker parsing (client + server)
+├── scorecard-markdown.ts     # Downloadable report
+├── mock.ts                   # Offline mock AI (MOCK_AI=1)
+└── config.ts, sample.ts, types.ts
 ```
 
 **Design decisions worth knowing**
@@ -79,6 +91,7 @@ lib/
 | `GEMINI_API_KEY` | Yes      | Free Gemini API key from Google AI Studio                                 |
 | `GEMINI_MODEL`   | No       | Comma-separated models to try first (defaults are always tried after)     |
 | `MOCK_AI`        | No       | `1` to use the built-in mock AI for local UI work                         |
+| `NEXT_PUBLIC_CODE_EDITOR_URL` | No | Code editor to embed (default `https://chevwren.vercel.app/`)      |
 
 ## License
 
