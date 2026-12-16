@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import QuestionBrowser from "@/components/questions/QuestionBrowser";
-import QuestionsHeader from "@/components/questions/QuestionsHeader";
+import SiteHeader from "@/components/menu/SiteHeader";
 import { QUESTIONS } from "@/lib/questions";
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default function QuestionsPage() {
 
   return (
     <main className="min-h-screen">
-      <QuestionsHeader />
+      <SiteHeader />
       <div className="mx-auto max-w-6xl px-5 py-10">
         <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Frontend questions by company</h1>
         <p className="mt-3 max-w-3xl leading-relaxed text-muted">

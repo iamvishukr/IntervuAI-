@@ -4,7 +4,7 @@ import { deflateRawSync } from "node:zlib";
 import { CODE_EDITOR_URL } from "@/lib/config";
 import type { LldQuestion } from "./types";
 
-/** Server only: reads exercise files while pages are being built. */
+/** Server only: reads exercise files. next.config.mjs makes sure they are deployed. */
 const read = (...parts: string[]) => readFile(path.join(process.cwd(), "content", "questions", ...parts), "utf8");
 
 const INDEX_HTML = (title: string) => `<!doctype html>
@@ -40,11 +40,13 @@ function editorLink(name: string, files: Record<string, string>): string {
   return `${CODE_EDITOR_URL}#p=${packed}`;
 }
 
+export const readStarter = (slug: string) => read(slug, "starter.jsx");
+
 export async function getWorkspace(q: LldQuestion) {
   const [base, styles, starter, solution] = await Promise.all([
     read("base.css"),
     read(q.slug, "styles.css"),
-    read(q.slug, "starter.jsx"),
+    readStarter(q.slug),
     read(q.slug, "solution.jsx"),
   ]);
   const css = `${base}\n${styles}`;

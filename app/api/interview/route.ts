@@ -3,12 +3,16 @@ import { isMockMode, openTextStream, toGeminiContents, toUserError } from "@/lib
 import { mockInterviewTurn, mockStream } from "@/lib/mock";
 import { buildInterviewPrompt } from "@/lib/prompts/interview";
 import { STREAM_ERROR_MARKER } from "@/lib/turns";
+import { apiUser } from "@/lib/server/auth";
 import type { ChatMessage, Difficulty, GeneratedQuestion } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  const { denied } = await apiUser();
+  if (denied) return denied;
+
   let body: {
     messages?: ChatMessage[];
     jobDescription?: string;

@@ -8,12 +8,16 @@ import {
   questionSchema,
   validateQuestions,
 } from "@/lib/prompts/questions";
+import { apiUser } from "@/lib/server/auth";
 import type { GeneratedQuestion } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  const { denied } = await apiUser();
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const jobDescription: string = body?.jobDescription ?? "";

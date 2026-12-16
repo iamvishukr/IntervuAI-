@@ -14,7 +14,7 @@ export default function Hero() {
         <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.1 } } }}>
           <motion.span variants={reveal} className="chip">
             <span className="h-1.5 w-1.5 rounded-full bg-good" />
-            Free · No sign-up · Powered by Gemini
+            Free · Powered by Gemini
           </motion.span>
           <motion.h1
             variants={reveal}

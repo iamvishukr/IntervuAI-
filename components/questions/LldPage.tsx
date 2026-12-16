@@ -1,9 +1,10 @@
+import CompleteToggle from "@/components/account/CompleteToggle";
 import AskedAt from "@/components/questions/AskedAt";
 import BulletList from "@/components/questions/BulletList";
 import CodeBlock from "@/components/questions/CodeBlock";
 import QuestionMeta from "@/components/questions/QuestionMeta";
 import Reveal from "@/components/questions/Reveal";
-import Workspace from "@/components/questions/Workspace";
+import LldWorkspace from "@/components/questions/LldWorkspace";
 import type { LldQuestion } from "@/lib/questions";
 import { getWorkspace } from "@/lib/questions/workspace";
 
@@ -12,9 +13,11 @@ export default async function LldPage({ question: q }: { question: LldQuestion }
   const { starterUrl, solution, styles } = await getWorkspace(q);
 
   return (
-    <div className="mx-auto grid max-w-[1760px] gap-5 px-5 py-5 lg:h-[calc(100dvh-65px)] lg:grid-cols-[minmax(360px,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)]">
-      <article className="glass nice-scroll min-w-0 rounded-3xl p-6 lg:overflow-y-auto">
-        <QuestionMeta kind={q.kind} level={q.level} minutes={q.minutes} />
+    <LldWorkspace slug={q.slug} starterUrl={starterUrl}>
+      <article>
+        <QuestionMeta kind={q.kind} level={q.level} minutes={q.minutes}>
+          <CompleteToggle slug={q.slug} />
+        </QuestionMeta>
         <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{q.title}</h1>
         <p className="mt-2 leading-relaxed text-muted">{q.summary}</p>
         <div className="mt-3">
@@ -39,8 +42,6 @@ export default async function LldPage({ question: q }: { question: LldQuestion }
           </Reveal>
         </div>
       </article>
-
-      <Workspace starterUrl={starterUrl} />
-    </div>
+    </LldWorkspace>
   );
 }

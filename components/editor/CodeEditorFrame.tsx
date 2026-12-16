@@ -5,8 +5,8 @@ import Dots from "@/components/ui/Dots";
 import { CODE_EDITOR_URL } from "@/lib/config";
 
 /** The embedded Chevwren IDE. Fills a flex column. `src` can open it on a specific project. */
-const CodeEditorFrame = forwardRef<HTMLIFrameElement, { src?: string }>(function CodeEditorFrame(
-  { src = CODE_EDITOR_URL },
+const CodeEditorFrame = forwardRef<HTMLIFrameElement, { src?: string; onLoad?: () => void }>(function CodeEditorFrame(
+  { src = CODE_EDITOR_URL, onLoad },
   ref
 ) {
   const [loaded, setLoaded] = useState(false);
@@ -22,7 +22,10 @@ const CodeEditorFrame = forwardRef<HTMLIFrameElement, { src?: string }>(function
         src={src}
         title="Chevwren code editor"
         allow="clipboard-read; clipboard-write"
-        onLoad={() => setLoaded(true)}
+        onLoad={() => {
+          setLoaded(true);
+          onLoad?.();
+        }}
         className="relative h-full w-full border-0"
       />
     </div>

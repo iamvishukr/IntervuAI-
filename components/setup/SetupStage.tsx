@@ -134,7 +134,7 @@ export default function SetupStage(props: {
         </motion.button>
         <span className="text-sm text-muted">
           {ready
-            ? `${settings.questionCount} questions · about ${minutes} minutes · nothing is stored`
+            ? `${settings.questionCount} questions · about ${minutes} minutes · your resume isn't stored`
             : "Add the job post and your resume to begin"}
         </span>
       </motion.div>

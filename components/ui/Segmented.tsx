@@ -11,11 +11,14 @@ interface Option<T extends string | number> {
 
 export default function Segmented<T extends string | number>({
   label,
+  hideLabel,
   value,
   options,
   onChange,
 }: {
   label: string;
+  /** Keep the label for screen readers only. */
+  hideLabel?: boolean;
   value: T;
   options: Option<T>[];
   onChange: (value: T) => void;
@@ -24,7 +27,7 @@ export default function Segmented<T extends string | number>({
   const active = options.find((o) => o.value === value);
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
+      <div className={hideLabel ? "sr-only" : "mb-2 flex items-baseline justify-between gap-3"}>
         <span id={id} className="text-sm font-medium">
           {label}
         </span>

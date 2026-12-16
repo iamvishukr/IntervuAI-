@@ -18,7 +18,7 @@ export default function CallToAction() {
         <h2 className="relative font-display text-3xl font-semibold tracking-tight sm:text-5xl">
           The worst place to practice is the real interview.
         </h2>
-        <p className="relative mx-auto mt-4 max-w-lg text-white/80">Run your first mock in the next ten minutes. Free, private, no account.</p>
+        <p className="relative mx-auto mt-4 max-w-lg text-white/80">Run your first mock in the next ten minutes. All you need is a free account.</p>
         <Link
           href="/prep"
           className="focus-ring relative mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 font-semibold text-violet-deep shadow-lg transition-transform hover:-translate-y-0.5"

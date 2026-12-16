@@ -1,20 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import CodeEditorFrame from "@/components/editor/CodeEditorFrame";
-import { CODE_EDITOR_URL } from "@/lib/config";
+import ScoredEditor from "@/components/scoring/ScoredEditor";
 
 /**
- * Chevwren, embedded. It is a separate site, so we can't read the candidate's code
- * from here; they paste what they want to discuss into their answer.
+ * The IDE beside the chat. Code can be scored here against the question on the table.
+ * Alex doesn't see it: candidates paste what they want to discuss into their answer.
  */
 export default function CodeEditorPanel({
   open,
+  question,
   openedByUser,
   onClose,
   onFocusTaken,
 }: {
   open: boolean;
+  /** The question Alex is asking, so the code is scored against it. */
+  question?: string;
   openedByUser: boolean;
   onClose: () => void;
   /** The editor took the cursor while loading, without the candidate going there. */
@@ -62,7 +64,7 @@ export default function CodeEditorPanel({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <a
-            href={CODE_EDITOR_URL}
+            href="/ide"
             target="_blank"
             rel="noopener noreferrer"
             className="icon-btn"
@@ -81,7 +83,7 @@ export default function CodeEditorPanel({
           </button>
         </div>
       </div>
-      <CodeEditorFrame ref={frameRef} />
+      <ScoredEditor ref={frameRef} question={question} />
     </section>
   );
 }

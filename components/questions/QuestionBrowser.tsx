@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useAccount } from "@/components/account/AccountProvider";
 import QuestionMeta from "@/components/questions/QuestionMeta";
 import Segmented from "@/components/ui/Segmented";
 import { COMPANIES, type CompanyId, type Level, type QuestionKind } from "@/lib/questions/types";
@@ -26,6 +27,7 @@ const LEVELS = ["all", "Easy", "Medium", "Hard"].map((value) => ({ value, label:
 /** Filters live in the URL, so a filtered list can be shared and Back works. */
 export default function QuestionBrowser({ questions }: { questions: QuestionCard[] }) {
   const params = useSearchParams();
+  const { completed } = useAccount();
   const pick = (key: string, allowed: string[]) => {
     const value = params.get(key);
     return value && allowed.includes(value) ? value : "all";
@@ -102,7 +104,9 @@ export default function QuestionBrowser({ questions }: { questions: QuestionCard
               href={`/questions/${q.slug}`}
               className="focus-ring glass flex h-full flex-col rounded-2xl p-5 transition-colors hover:!border-violet/60"
             >
-              <QuestionMeta kind={q.kind} level={q.level} minutes={q.minutes} />
+              <QuestionMeta kind={q.kind} level={q.level} minutes={q.minutes}>
+                {completed.has(q.slug) && <span className="chip !border-good/50 !bg-good/10">✓ Completed</span>}
+              </QuestionMeta>
               <h2 className="mt-3 font-display text-lg font-semibold">{q.title}</h2>
               <p className="mt-1 flex-1 text-sm leading-relaxed text-muted">{q.summary}</p>
               <p className="mt-4 text-sm">{q.companies.map((c) => COMPANIES[c]).join(" · ")}</p>

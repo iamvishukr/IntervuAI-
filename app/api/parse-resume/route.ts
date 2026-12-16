@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiUser } from "@/lib/server/auth";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -14,6 +15,9 @@ function cleanup(text: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const { denied } = await apiUser();
+  if (denied) return denied;
+
   try {
     const formData = await req.formData();
     const file = formData.get("file");
