@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { parseResume } from "@/lib/api/client";
 
 interface Props {
   value: string;
@@ -33,11 +34,7 @@ export default function ResumeUpload({ value, onChange }: Props) {
       setState({ kind: "uploading", filename: file.name });
       setShowText(false);
       try {
-        const form = new FormData();
-        form.append("file", file);
-        const res = await fetch("/api/parse-resume", { method: "POST", body: form });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Couldn't read that file.");
+        const data = await parseResume(file);
         onChange(data.text);
         setState({ kind: "done", filename: data.filename, words: data.words });
       } catch (e) {
